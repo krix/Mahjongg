@@ -6,7 +6,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let opt = { lang: (navigator.language || 'de').startsWith('en') ? 'en' : 'de', table: 'lacquer', live: true, dim: true, index: true, sound: true, fx: true, ...load('mj-options', {}) };
+  let opt = { lang: (navigator.language || 'de').startsWith('en') ? 'en' : 'de', table: 'lacquer', live: true, dim: true, index: true, sound: true, fx: true, full: false, ...load('mj-options', {}) };
   let stats = load('mj-stats', {});
   let game = null;              // plain JSON, saved after every move
   let link = [], tiles = [];    // links and places of the current layout
@@ -333,6 +333,7 @@
     $('bHelp').ariaLabel = $('bHelp').title = t.help; $('bSet').ariaLabel = $('bSet').title = t.settings;
     $('bSound').ariaLabel = $('bSound').title = opt.sound ? t.soundOn : t.soundOff;
     $('bSound').querySelector('.on').style.display = opt.sound ? '' : 'none'; $('bSound').querySelector('.off').style.display = opt.sound ? 'none' : '';
+    drawFull();
     $('defs').innerHTML = Tiles.defs(opt.index, t.winds);
     $('board').classList.toggle('dim', opt.dim);
     const col = { lacquer: '#a92a22', jade: '#23705c', night: '#3a4a86' };
@@ -343,9 +344,29 @@
   }
   function change(k, v) { opt[k] = v; store('mj-options', opt); words(); if (k === 'live' && v && !game.over) analyse(); }
 
+  /* ---------- Full screen: hides the system bars, also in the installed app ---------- */
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function setFull(on) {
+    try {
+      const r = on ? (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen())
+        : document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      r?.catch?.(() => {});
+    } catch {}
+  }
+  function drawFull() {
+    const b = $('bFull'), on = isFull();
+    b.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled); // iPhones have no full screen for pages
+    b.ariaLabel = b.title = T().full[+on];
+    b.querySelector('.in').style.display = on ? 'none' : ''; b.querySelector('.out').style.display = on ? '' : 'none';
+  }
+  for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, drawFull);
+  // Browsers only allow full screen after a tap, so the installed app returns to it with the first one.
+  if (opt.full && matchMedia('(display-mode: standalone)').matches) document.addEventListener('click', e => { if (!e.target.closest('#bFull') && !isFull()) setFull(true); }, { once: true, capture: true });
+
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const act = {
     close: shut, undo, hint, check,
+    full: () => { opt.full = !isFull(); store('mj-options', opt); setFull(opt.full); },
     mix: () => { shut(); mix(); }, rewind: () => { shut(); rewind(); },
     new: () => { drawLayouts(); open('dNew'); }, settings: () => open('dSet'), help: () => open('dHelp'),
     sound: () => { change('sound', !opt.sound); snd('pick'); toast(opt.sound ? T().soundOn : T().soundOff, 1300); },
@@ -381,7 +402,7 @@
     if (dialogs.some(d => d.open) || e.ctrlKey || e.metaKey || e.altKey) return;
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (arrows) { e.preventDefault(); return step(...arrows); }
-    const k = { u: 'undo', h: 'hint', p: 'check', m: 'mix', n: 'new' }[e.key.toLowerCase()];
+    const k = { u: 'undo', h: 'hint', p: 'check', m: 'mix', n: 'new', f: 'full' }[e.key.toLowerCase()];
     if (k) act[k](); else if (e.key === 'Escape' && sel >= 0) { sel = -1; refresh(); }
   });
 
