@@ -97,10 +97,12 @@ main::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shado
 #fly{position:absolute;inset:0;pointer-events:none}#fly .tile{pointer-events:none}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .pop{position:absolute;font:800 26px/1 "Alegreya Sans",sans-serif;color:#fff3cf;text-shadow:0 0 3px #3a0808,0 0 3px #3a0808,0 0 4px #3a0808,0 2px 8px #3a0808;pointer-events:none;white-space:nowrap}
+#streak{position:absolute;top:3px;left:18px;right:18px;height:5px;border-radius:3px;background:#0006;overflow:hidden;opacity:0;transition:opacity .25s;z-index:2;pointer-events:none}
+#streak.on{opacity:1}#streak i{display:block;height:100%;border-radius:3px;background:linear-gradient(#ffe08a,#f0b63c);transform-origin:0 0}
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ivory);color:var(--ink);font-weight:700;font-size:17px;line-height:1.25;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #0008;width:max-content;max-width:calc(100% - 24px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3}
 #toast.on{opacity:1}
 </style>
-<main><div id="board"></div><div id="toast" role="status"></div></main>
+<main><div id="streak" aria-hidden="true"><i></i></div><div id="board"></div><div id="toast" role="status"></div></main>
 
 <style>
 nav{grid-area:bar;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:12px 8px 10px;width:100%;max-width:680px;margin:0 auto}
