@@ -9,6 +9,7 @@ Mahjongg Solitaire für eine Person, auf Deutsch und Englisch. Läuft im Browser
 - Live-Prüfung, ob das Spiel noch zu gewinnen ist, mit Rücksprung zum letzten lösbaren Stand
 - Jedes Brett ist beim Start lösbar
 - Sechs Bretter, Tagesspiel, Tipp, Zurück, Mischen, Bestzeiten
+- Vollbildmodus ohne Systemleisten (Knopf oben, auch in der installierten App)
 - Alle Steine als Vektorgrafik, drei Tischfarben, Ton und Effekte
 
 ## Als App installieren
