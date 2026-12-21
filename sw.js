@@ -1,6 +1,6 @@
 /* Keeps the whole game on the device, so it starts instantly and plays offline.
    Raise VERSION with every change to any file: that is what makes installed copies update. */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = 'mahjongg-' + VERSION;
 const FILES = [
   './', 'manifest.webmanifest',

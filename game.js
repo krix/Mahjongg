@@ -14,7 +14,7 @@
   let sel = -1, focus = -1, unit = 1, box = { x: 0, y: 0 };
   let line = null;              // a proven winning line from the current position
   let worker = null, job = 0, pending = null;
-  let combo = 0, comboAt = 0, toastTimer = 0;
+  let combo = 0, streak = null, toastTimer = 0; // streak: the running bonus bar, also the bonus clock
   const T = () => TEXT[opt.lang], motion = () => opt.fx && !calm.matches;
   const snd = (n, a) => { if (opt.sound) Fx.sound(n, a); };
   const has = i => game.alive[i];
@@ -46,7 +46,7 @@
   }
   function resume(g) { game = g; line = null; mount(); afterMove(); }
   function mount() {
-    tiles = LAYOUTS[game.layout].tiles; link = links(tiles); sel = focus = -1; combo = 0; cancelCheck(); Fx.clear();
+    tiles = LAYOUTS[game.layout].tiles; link = links(tiles); sel = focus = -1; endStreak(); cancelCheck(); Fx.clear();
     build(); refresh();
   }
 
@@ -167,6 +167,20 @@
     if (!freePairs()) setTimeout(() => { if (!game.over && present().length && !freePairs()) ended(false); }, motion() ? 650 : 50);
   }
 
+  /* ---------- Bonus streak ----------
+     The next pair counts for more while the bar runs. It stands still with the clock: in dialogs and hidden tabs. */
+  const STREAK_MS = 7000;
+  function endStreak() { combo = 0; streak?.cancel(); streak = null; $('streak').classList.remove('on'); }
+  function runStreak() {
+    streak?.cancel(); $('streak').classList.add('on');
+    streak = $('streak').firstElementChild.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: STREAK_MS, fill: 'forwards' });
+    streak.onfinish = endStreak;
+  }
+  function holdStreak() {
+    if (!streak || streak.playState === 'finished') return;
+    if (document.hidden || dialogs.some(d => d.open)) streak.pause(); else streak.play();
+  }
+
   /* ---------- Moves ---------- */
   function pick(i) {
     if (game.over || !has(i)) return;
@@ -183,7 +197,7 @@
     match(sel, i);
   }
   function match(a, b) {
-    const now = Date.now(); combo = now - comboAt < 7000 ? Math.min(combo + 1, 5) : 1; comboAt = now;
+    combo = Math.min(combo + 1, 5); runStreak();
     cancelCheck(); sel = -1;
     const gain = 100 * combo, prev = known();
     game.hist.push({ a, b, s: game.score }); game.score += gain;
@@ -222,7 +236,7 @@
       game.alive[i] = true; els[i].hidden = shades[i].hidden = false;
       if (motion()) els[i].animate([{ transform: 'translateY(-24px) scale(1.1)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-in' });
     }
-    game.score = h.s; game.known.length = game.hist.length + 1; line = null; sel = -1; combo = 0;
+    game.score = h.s; game.known.length = game.hist.length + 1; line = null; sel = -1; endStreak();
   }
   function undo() { if (!game.hist.length || game.over) return; cancelCheck(); back(); snd('undo'); refresh(); save(); if (opt.live && freePairs()) analyse(); }
   /* Goes back move by move until the solver confirms that the position can be won. */
@@ -254,7 +268,7 @@
     if (!deal) { toast(T().noMix, 5000); if (opt.live) analyse(); return; }
     game.hist.push({ faces: game.faces.slice(), s: game.score });
     p.forEach(i => game.faces[i] = deal.faces[i]);
-    game.score = Math.max(0, game.score - 300); game.used = true; line = deal.line; setKnown(1); sel = -1; combo = 0; snd('mix');
+    game.score = Math.max(0, game.score - 300); game.used = true; line = deal.line; setKnown(1); sel = -1; endStreak(); snd('mix');
     p.forEach(i => {
       const swap = () => { if (els[i]) els[i].innerHTML = Tiles.svg(game.faces[i]); };
       if (!motion()) return swap();
@@ -275,7 +289,7 @@
 
   /* ---------- Ending ---------- */
   function won() {
-    game.over = true; cancelCheck();
+    game.over = true; cancelCheck(); endStreak();
     game.score += Math.max(0, 3000 - game.time * 4);
     const s = stats[game.layout] ??= { won: 0 }, rec = { time: !s.time || game.time < s.time, score: !s.score || game.score > s.score };
     s.won++; if (rec.time) s.time = game.time; if (rec.score) s.score = game.score;
@@ -297,7 +311,9 @@
   /* ---------- Dialogs and settings ---------- */
   const dialogs = [...document.querySelectorAll('dialog')];
   const shut = () => dialogs.forEach(d => d.open && d.close());
-  const open = id => { shut(); $(id).showModal(); $(id).scrollTop = 0; };
+  const open = id => { shut(); $(id).showModal(); $(id).scrollTop = 0; holdStreak(); };
+  dialogs.forEach(d => d.addEventListener('close', holdStreak));
+  document.addEventListener('visibilitychange', holdStreak);
   function thumb(l) {
     const t = LAYOUTS[l].tiles, w = Math.max(...t.map(p => p[0])) + 2, h = Math.max(...t.map(p => p[1])) + 2, C = ['#17784a', '#3f8f5f', '#c9b387', '#f1dfb6', '#fffdf6'];
     return `<svg viewBox="-2 -2 ${w * 6 + 4} ${h * 8 + 4}" aria-hidden="true">${[...t].sort((a, b) => a[2] - b[2]).map(([x, y, z]) => `<rect x="${x * 6 - z * 1.800}" y="${y * 8 - z * 1.800}" width="11.400" height="15.400" rx="1.500" fill="${C[z]}" stroke="#2a1512" stroke-width=".7"/>`).join('')}</svg>`;

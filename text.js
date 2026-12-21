@@ -37,7 +37,7 @@ const TEXT = {
       <p>Jede Blume passt zu jeder Blume (rosa Grund):</p>${d(['f1', 'f2', 'f3', 'f4'])}
       <p>Jede Jahreszeit passt zu jeder Jahreszeit (blauer Grund):</p>${d(['s1', 's2', 's3', 's4'])}
       <h3>Noch schaffbar?</h3><p>Jedes Spiel ist beim Start lösbar. Von vier gleichen Steinen kann man aber die falschen zwei zuerst nehmen. Die Prüfung rechnet das Brett wirklich durch und sagt dir, ob es noch einen Weg zum Sieg gibt.</p>
-      <h3>Punkte</h3><p>Ein Paar bringt 100 Punkte. Schnelle Paare hintereinander zählen bis zu fünffach. Ein Tipp kostet 50, Mischen 300 Punkte. Ein schneller Sieg gibt Zeitbonus.</p>
+      <h3>Punkte</h3><p>Ein Paar bringt 100 Punkte. Schnelle Paare hintereinander zählen bis zu fünffach. Die goldene Leiste am oberen Brettrand zeigt, wie lange du dafür noch Zeit hast. Ein Tipp kostet 50, Mischen 300 Punkte. Ein schneller Sieg gibt Zeitbonus.</p>
       <h3>Tastatur</h3><p>Pfeiltasten bewegen, Enter wählt. U Zurück, H Tipp, P Prüfen, M Mischen, N Neu.</p>`,
   },
   en: {
@@ -77,7 +77,7 @@ const TEXT = {
       <p>Any flower matches any flower (pink ground):</p>${d(['f1', 'f2', 'f3', 'f4'])}
       <p>Any season matches any season (blue ground):</p>${d(['s1', 's2', 's3', 's4'])}
       <h3>Still winnable?</h3><p>Every game can be won when it starts. But of four equal tiles you can take the wrong two first. The check really works through the board and tells you whether a way to win remains.</p>
-      <h3>Points</h3><p>A pair scores 100 points. Quick pairs in a row count up to five times. A hint costs 50, a shuffle 300. A fast win earns a time bonus.</p>
+      <h3>Points</h3><p>A pair scores 100 points. Quick pairs in a row count up to five times. The gold bar at the top of the board shows how long you have left. A hint costs 50, a shuffle 300. A fast win earns a time bonus.</p>
       <h3>Keyboard</h3><p>Arrow keys move, Enter picks. U undo, H hint, P check, M shuffle, N new.</p>`,
   },
 };
