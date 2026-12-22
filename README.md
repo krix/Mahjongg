@@ -9,7 +9,7 @@ Mahjongg Solitaire für eine Person, auf Deutsch und Englisch. Läuft im Browser
 - Live-Prüfung, ob das Spiel noch zu gewinnen ist, mit Rücksprung zum letzten lösbaren Stand
 - Jedes Brett ist beim Start lösbar
 - Sechs Bretter, Tagesspiel, Tipp, Zurück, Mischen, Bestzeiten
-- Vollbildmodus ohne Systemleisten (Knopf oben, auch in der installierten App)
+- Vollbild ohne Systemleisten: die installierte Android-App startet direkt so, sonst per Knopf oben
 - Alle Steine als Vektorgrafik, drei Tischfarben, Ton und Effekte
 
 ## Als App installieren
@@ -34,7 +34,7 @@ Reines HTML, CSS und JavaScript, ohne Build-Schritt.
 
 Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
 
-Nach jeder Änderung `VERSION` in `sw.js` erhöhen, sonst behalten installierte Apps die alte Fassung.
+Nach jeder Änderung `VERSION` in `sw.js` erhöhen, sonst behalten installierte Apps die alte Fassung. Offene Spiele zeigen dann oben den Knopf „Aktualisieren“.
 
 ## Schriften
 

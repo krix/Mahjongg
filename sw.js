@@ -1,6 +1,6 @@
 /* Keeps the whole game on the device, so it starts instantly and plays offline.
    Raise VERSION with every change to any file: that is what makes installed copies update. */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const CACHE = 'mahjongg-' + VERSION;
 const FILES = [
   './', 'manifest.webmanifest',
@@ -12,7 +12,8 @@ const FILES = [
 addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 
-// A new version takes over only once the old one is closed, so a running game never mixes files.
+// A new version takes over once the old one is closed, or when the player taps the update button (see pwa.js).
+addEventListener('message', e => { if (e.data === 'activate') skipWaiting(); });
 addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('mahjongg-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => clients.claim())));
