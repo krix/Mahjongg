@@ -30,13 +30,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [hidden]{display:none!important}
-#app{height:100%;display:grid;grid-template:"head" auto "stats" auto "board" minmax(0,1fr) "bar" auto/minmax(0,1fr);background:linear-gradient(var(--rim2),var(--rim));
+#app{height:100%;display:grid;grid-template:"note" auto "head" auto "stats" auto "board" minmax(0,1fr) "bar" auto/minmax(0,1fr);background:linear-gradient(var(--rim2),var(--rim));
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <div id="app">
+
+<style>
+#note{grid-area:note;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;background:var(--ivory);color:var(--ink);font-weight:700}
+#note span{margin-right:auto;line-height:1.2}#note .btn{min-height:44px;padding:6px 16px}
+</style>
+<div id="note" role="status" hidden><span></span><button class="btn" id="bUpdate"></button><button class="x" id="bLater"><svg class="i" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
 
 <style>
 header{grid-area:head;display:flex;align-items:center;gap:4px;padding:6px 8px 0 16px}
@@ -62,7 +68,7 @@ dt{font-size:14px;line-height:1.2;opacity:.82}dd{margin:0;font-weight:800;font-s
 </style>
 <header>
   <h1>Mahjongg</h1>
-  <button id="lang" aria-label="Sprache: Deutsch oder English"><span data-l="de">DE</span><span data-l="en">EN</span></button>
+  <button id="lang"><span data-l="de">DE</span><span data-l="en">EN</span></button>
   <button id="bSound" data-a="sound"><svg class="i" viewBox="0 0 24 24"><path d="M4 9.500V14.500H8L13 19V5L8 9.500Z"/><path class="on" d="M16.500 9A4.500 4.500 0 0 1 16.500 15M19 6.500A8 8 0 0 1 19 17.500"/><path class="off" d="M17 9.500L22 14.500M22 9.500L17 14.500"/></svg></button>
   <button id="bFull" data-a="full" hidden><svg class="i" viewBox="0 0 24 24"><path class="in" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/><path class="out" d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20"/></svg></button>
   <button id="bHelp" data-a="help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.500A2.800 2.800 0 1 1 12.700 12.200C12.200 12.500 12 12.900 12 13.700M12 16.800V17"/></svg></button>
@@ -94,7 +100,7 @@ main::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shado
 .tile:focus-visible{outline:none}.tile:focus-visible .rg{stroke:#1c4f94;stroke-width:3}
 @media(hover:hover){.tile:not(.blk):hover{transform:translate(-2%,-3%)}}
 .tile.sel{transform:translate(-5%,-7%)}.tile.sel .rg{stroke:#e8890c;stroke-width:4.500;fill:#ffc53d47}
-.tile.hint .rg{stroke:#17a35f;stroke-width:5;fill:#36c97c40;animation:pulse .8s ease-in-out infinite alternate}
+.tile.hint:not(.sel) .rg{stroke:#17a35f;stroke-width:5;fill:#36c97c40;animation:pulse .8s ease-in-out infinite alternate}
 .tile.why .vl{opacity:.35;fill:#b3201a}
 @keyframes pulse{to{opacity:.35}}
 #fly{position:absolute;inset:0;pointer-events:none}#fly .tile{pointer-events:none}
@@ -114,7 +120,7 @@ nav button:hover{background:#ffffff26}nav button:active{transform:translateY(1px
 nav button:disabled{opacity:.42;cursor:default}
 nav .go{background:var(--ivory);color:var(--ink)}nav .go:hover{background:#fff}
 @media(max-height:520px) and (min-width:560px){
-  #app{grid-template:"stats head" auto "board bar" minmax(0,1fr)/minmax(0,1fr) auto}
+  #app{grid-template:"note note" auto "stats head" auto "board bar" minmax(0,1fr)/minmax(0,1fr) auto}
   header{padding:0 6px 0 0}h1{display:none}#stats{flex-wrap:nowrap;padding:4px 12px 9px}dl{width:auto;gap:16px}#chip{width:auto;min-height:40px}
   main{margin-bottom:8px}nav{grid-template-columns:minmax(0,1fr);width:190px;padding:0 8px 8px}nav button{flex-direction:row;gap:8px;min-height:0}
   header button{height:40px}
@@ -163,6 +169,8 @@ h3{font-size:18px;font-weight:800;margin:18px 0 6px}
 </style>
 <dialog id="dNew"><div class="dh"><h2 tabindex="-1" autofocus data-t="newGame">Neues Spiel</h2><button class="x" data-a="close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
   <div class="db"><div id="lays"></div><div class="acts"><button class="btn" data-a="daily" data-t="daily">Tagesspiel</button><button class="btn alt" data-a="again" data-t="again">Dieses Spiel neu starten</button></div></div></dialog>
+<dialog id="dAsk"><div class="dh"><h2 tabindex="-1" autofocus data-t="askT">Laufendes Spiel beenden?</h2><button class="x" data-a="close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
+  <div class="db"><p id="askP"></p><div class="acts"><button class="btn" data-a="close" data-t="stay">Weiterspielen</button><button class="btn alt" data-a="go" data-t="leave">Beenden und neu starten</button></div></div></dialog>
 <dialog id="dSet"><div class="dh"><h2 tabindex="-1" autofocus data-t="settings">Einstellungen</h2><button class="x" data-a="close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
   <div class="db"><h3 data-t="table" style="margin-top:4px">Spieltisch</h3><div class="seg" id="tables"></div><div id="sets"></div><div id="install" class="set" hidden><span><b></b><small></small></span><button class="btn" id="bInstall"></button></div></div></dialog>
 <dialog id="dHelp"><div class="dh"><h2 tabindex="-1" autofocus data-t="help">Spielregeln</h2><button class="x" data-a="close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div><div class="db" id="helpText"></div></dialog>

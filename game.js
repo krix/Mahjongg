@@ -6,12 +6,13 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let opt = { lang: (navigator.language || 'de').startsWith('en') ? 'en' : 'de', table: 'lacquer', live: true, dim: true, index: true, sound: true, fx: true, full: false, ...load('mj-options', {}) };
+  let opt = { lang: (navigator.language || 'de').startsWith('de') ? 'de' : 'en', table: 'lacquer', live: true, dim: true, index: true, sound: true, fx: true, full: false, ...load('mj-options', {}) };
   let stats = load('mj-stats', {});
   let game = null;              // plain JSON, saved after every move
   let link = [], tiles = [];    // links and places of the current layout
   let els = [], shades = [];    // one button and one shadow per tile
   let sel = -1, focus = -1, unit = 1, box = { x: 0, y: 0 };
+  let hinted = [];              // the pair shown by a hint, until the next move
   let line = null;              // a proven winning line from the current position
   let worker = null, job = 0, pending = null;
   let combo = 0, streak = null, toastTimer = 0; // streak: the running bonus bar, also the bonus clock
@@ -20,6 +21,7 @@
   const has = i => game.alive[i];
   const present = () => tiles.map((_, i) => i).filter(has);
   const clock = s => { const h = s / 3600 | 0, m = (s / 60 | 0) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+  const total = () => Math.max(0, game.score - (game.fee || 0)); // hint costs are kept apart, so undo cannot refund them
   const num = n => n.toLocaleString(opt.lang === 'de' ? 'de-DE' : 'en-GB');
 
   function name(face) {
@@ -32,10 +34,10 @@
   }
 
   /* ---------- Starting and saving ---------- */
-  function start(layout, seed = Math.random() * 2 ** 31 | 0, daily = '') {
+  function start(layout, seed = Math.random() * 2 ** 31 | 0, daily = '', used = false) { // used: no records, see won()
     const all = LAYOUTS[layout].tiles, l = links(all), rnd = rng(seed);
     const deal = layPairs(l, all.map((_, i) => i), pairDeck(all.length, rnd), rnd);
-    game = { v: 1, layout, seed, daily, faces: all.map((_, i) => deal.faces[i]), alive: all.map(() => true), hist: [], known: [1], score: 0, time: 0, used: false, over: false };
+    game = { v: 1, layout, seed, daily, faces: all.map((_, i) => deal.faces[i]), alive: all.map(() => true), hist: [], known: [1], score: 0, fee: 0, time: 0, used, over: false };
     line = deal.line;
     mount(); dealIn(); save();
   }
@@ -46,7 +48,7 @@
   }
   function resume(g) { game = g; line = null; mount(); afterMove(); }
   function mount() {
-    tiles = LAYOUTS[game.layout].tiles; link = links(tiles); sel = focus = -1; endStreak(); cancelCheck(); Fx.clear();
+    tiles = LAYOUTS[game.layout].tiles; link = links(tiles); sel = focus = -1; hinted = []; endStreak(); cancelCheck(); Fx.clear();
     build(); refresh();
   }
 
@@ -90,13 +92,13 @@
     const p = present();
     p.forEach(i => {
       const blocked = !isFree(link[i], has), b = els[i];
-      b.classList.toggle('blk', blocked); b.classList.toggle('sel', i === sel); b.classList.remove('hint', 'why');
+      b.classList.toggle('blk', blocked); b.classList.toggle('sel', i === sel); b.classList.toggle('hint', hinted.includes(i)); b.classList.remove('why');
       b.setAttribute('aria-label', name(game.faces[i]) + (blocked ? ', ' + T().isBlocked : ''));
       b.setAttribute('aria-pressed', i === sel); b.tabIndex = -1;
     });
     if (!has(focus)) focus = p.find(i => isFree(link[i], has)) ?? -1;
     if (focus >= 0) els[focus].tabIndex = 0;
-    $('sLeft').textContent = p.length; $('sMoves').textContent = freePairs(); $('sScore').textContent = num(game.score); $('sTime').textContent = clock(game.time);
+    $('sLeft').textContent = p.length; $('sMoves').textContent = freePairs(); $('sScore').textContent = num(total()); $('sTime').textContent = clock(game.time);
     $('bUndo').disabled = !game.hist.length || game.over;
     for (const b of ['bHint', 'bCheck', 'bMix']) $(b).disabled = game.over;
     drawChip();
@@ -198,7 +200,7 @@
   }
   function match(a, b) {
     combo = Math.min(combo + 1, 5); runStreak();
-    cancelCheck(); sel = -1;
+    cancelCheck(); sel = -1; hinted = [];
     const gain = 100 * combo, prev = known();
     game.hist.push({ a, b, s: game.score }); game.score += gain;
     game.known.length = game.hist.length; if (prev === -1) setKnown(-1); // once lost, always lost
@@ -236,7 +238,7 @@
       game.alive[i] = true; els[i].hidden = shades[i].hidden = false;
       if (motion()) els[i].animate([{ transform: 'translateY(-24px) scale(1.1)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-in' });
     }
-    game.score = h.s; game.known.length = game.hist.length + 1; line = null; sel = -1; endStreak();
+    game.score = h.s; game.known.length = game.hist.length + 1; line = null; sel = -1; hinted = []; endStreak();
   }
   function undo() { if (!game.hist.length || game.over) return; cancelCheck(); back(); snd('undo'); refresh(); save(); if (opt.live && freePairs()) analyse(); }
   /* Goes back move by move until the solver confirms that the position can be won. */
@@ -255,8 +257,8 @@
     const s = await analyse(); if (s === null) return;
     let p = s === 1 ? line[0] : null;
     if (!p) { const f = present().filter(i => isFree(link[i], has)); for (const a of f) { const b = f.find(j => j > a && group(game.faces[j]) === group(game.faces[a])); if (b !== undefined) { p = [a, b]; break; } } }
-    if (!els[p[0]].classList.contains('hint')) { game.score = Math.max(0, game.score - 50); game.used = true; }
-    sel = -1; refresh(); p.forEach(i => els[i].classList.add('hint')); snd('hint'); save();
+    if (!hinted.length) { game.fee = (game.fee || 0) + 50; game.used = true; }
+    hinted = p; sel = -1; refresh(); snd('hint'); save();
     toast(s === 1 ? T().hintGood : s === -1 ? T().hintDead : T().hintOpen);
   }
   function mix() {
@@ -268,7 +270,7 @@
     if (!deal) { toast(T().noMix, 5000); if (opt.live) analyse(); return; }
     game.hist.push({ faces: game.faces.slice(), s: game.score });
     p.forEach(i => game.faces[i] = deal.faces[i]);
-    game.score = Math.max(0, game.score - 300); game.used = true; line = deal.line; setKnown(1); sel = -1; endStreak(); snd('mix');
+    game.score = Math.max(0, game.score - 300); game.used = true; line = deal.line; setKnown(1); sel = -1; hinted = []; endStreak(); snd('mix');
     p.forEach(i => {
       const swap = () => { if (els[i]) els[i].innerHTML = Tiles.svg(game.faces[i]); };
       if (!motion()) return swap();
@@ -288,21 +290,22 @@
   }
 
   /* ---------- Ending ---------- */
+  /* Records need a fair game: no hint, no shuffle, and a deal the player has not seen before. */
   function won() {
     game.over = true; cancelCheck(); endStreak();
     game.score += Math.max(0, 3000 - game.time * 4);
-    const s = stats[game.layout] ??= { won: 0 }, rec = { time: !s.time || game.time < s.time, score: !s.score || game.score > s.score };
-    s.won++; if (rec.time) s.time = game.time; if (rec.score) s.score = game.score;
+    const s = stats[game.layout] ??= { won: 0 }, rec = game.used ? { helped: true } : { time: !s.time || game.time < s.time, score: !s.score || total() > s.score };
+    s.won++; if (rec.time) s.time = game.time; if (rec.score) s.score = total();
     store('mj-stats', stats); refresh(); save();
     setTimeout(() => { snd('win'); if (motion()) Fx.petals(); ended(true, rec); }, motion() ? 700 : 50);
   }
   let endState = null;
   function ended(win, rec = {}) {
     endState = [win, rec]; const t = T(), l = t.layouts[game.layout];
-    $('endT').textContent = win ? t.winT : t.stuckT; $('endP').textContent = win ? t.winP(l) : t.stuckP(present().length);
+    $('endT').textContent = win ? t.winT : t.stuckT; $('endP').textContent = win ? t.winP(l) + (rec.helped ? ' ' + t.helped : '') : t.stuckP(present().length);
     $('res').hidden = !win;
-    $('res').innerHTML = [[t.time, clock(game.time), rec.time], [t.points, num(game.score), rec.score], [t.layouts[game.layout], '×' + (stats[game.layout]?.won || 0)]]
-      .slice(0, 2).map(([a, b, r]) => `<div><span>${a}</span><b>${b}</b>${r ? `<em>${t.record}</em>` : ''}</div>`).join('');
+    $('res').innerHTML = [[t.time, clock(game.time), rec.time], [t.points, num(total()), rec.score]]
+      .map(([a, b, r]) => `<div><span>${a}</span><b>${b}</b>${r ? `<em>${t.record}</em>` : ''}</div>`).join('');
     $('endA').innerHTML = win ? `<button class="btn" data-a="retry">${t.retry}</button><button class="btn alt" data-a="new">${t.another}</button>`
       : `<button class="btn" data-a="rewind">${t.rewind}</button><button class="btn alt" data-a="mix">${t.mix}</button><button class="btn alt" data-a="again">${t.again}</button>`;
     open('dEnd');
@@ -322,7 +325,7 @@
     const t = T(), tall = innerHeight > innerWidth, order = tall ? ['lotus', 'pagoda', 'garden', 'cube', 'turtle', 'fortress'] : ['turtle', 'fortress', 'garden', 'lotus', 'pagoda', 'cube'];
     $('lays').innerHTML = order.map(l => {
       const L = LAYOUTS[l], s = stats[l];
-      return `<button data-a="layout" data-l="${l}" aria-current="${game?.layout === l}">${thumb(l)}<strong>${t.layouts[l]}</strong><span>${t.tiles(L.tiles.length)}, ${t.levels[L.level]}</span><span>${s?.time ? t.best(clock(s.time)) : tall && L.cols > 9 ? t.wide : t.noBest}</span></button>`;
+      return `<button data-a="layout" data-l="${l}" aria-current="${game?.layout === l}">${thumb(l)}<strong>${t.layouts[l]}</strong><span>${t.tiles(L.tiles.length)}, ${t.levels[L.level]}</span><span>${s?.time ? t.best(clock(s.time)) : s?.won ? t.wonOnly : tall && L.cols > 9 ? t.wide : t.noBest}</span></button>`;
     }).join('');
   }
   function words() { // applies language and settings to the whole page
@@ -330,6 +333,7 @@
     document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
     document.querySelectorAll('.x').forEach(e => e.setAttribute('aria-label', t.close));
     document.querySelectorAll('#lang span').forEach(e => e.classList.toggle('on', e.dataset.l === opt.lang));
+    $('lang').ariaLabel = t.language;
     $('bHelp').ariaLabel = $('bHelp').title = t.help; $('bSet').ariaLabel = $('bSet').title = t.settings;
     $('bSound').ariaLabel = $('bSound').title = opt.sound ? t.soundOn : t.soundOff;
     $('bSound').querySelector('.on').style.display = opt.sound ? '' : 'none'; $('bSound').querySelector('.off').style.display = opt.sound ? 'none' : '';
@@ -340,7 +344,7 @@
     $('tables').innerHTML = Object.keys(col).map(k => `<button data-a="table" data-l="${k}" aria-pressed="${opt.table === k}"><i style="background:${col[k]}"></i>${t.tables[k]}</button>`).join('');
     $('sets').innerHTML = Object.entries(t.sets).map(([k, [a, b]]) => `<label class="set"><span><b>${a}</b><small>${b}</small></span><input type="checkbox" role="switch" id="o-${k}" data-o="${k}" ${opt[k] ? 'checked' : ''}></label>`).join('');
     $('helpText').innerHTML = t.helpHtml(f => `<div class="demo">${f.map(i => `<span role="img" aria-label="${name(i)}">${Tiles.svg(i)}</span>`).join('')}</div>`);
-    if (game) { refresh(); drawLayouts(); if ($('dEnd').open) ended(...endState); }
+    if (game) { refresh(); drawLayouts(); $('askP').textContent = t.askP(present().length); if ($('dEnd').open) ended(...endState); }
   }
   function change(k, v) { opt[k] = v; store('mj-options', opt); words(); if (k === 'live' && v && !game.over) analyse(); }
 
@@ -353,26 +357,39 @@
       r?.catch?.(() => {});
     } catch {}
   }
+  const bare = matchMedia('(display-mode: fullscreen)'); // the installed Android app
   function drawFull() {
     const b = $('bFull'), on = isFull();
-    b.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled); // iPhones have no full screen for pages
+    b.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled) || (bare.matches && !on); // no use on iPhones, or when the app already starts without bars
     b.ariaLabel = b.title = T().full[+on];
     b.querySelector('.in').style.display = on ? 'none' : ''; b.querySelector('.out').style.display = on ? '' : 'none';
   }
   for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, drawFull);
+  bare.addEventListener?.('change', drawFull);
   // Browsers only allow full screen after a tap, so the installed app returns to it with the first one.
   if (opt.full && matchMedia('(display-mode: standalone)').matches) document.addEventListener('click', e => { if (!e.target.closest('#bFull') && !isFull()) setFull(true); }, { once: true, capture: true });
 
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  /* Asks first when a running game would be lost. */
+  let next = null;
+  function leave(go) {
+    if (game.over || !game.hist.length || !freePairs()) { shut(); return go(); }
+    next = go; $('askP').textContent = T().askP(present().length); open('dAsk');
+  }
+  function daily() { // only the first go at today's deal counts for records
+    const d = today(), seen = load('mj-daily', 0) === d;
+    store('mj-daily', d); start(['lotus', 'pagoda', 'cube'][d % 3], d, String(d), seen);
+  }
   const act = {
     close: shut, undo, hint, check,
     full: () => { opt.full = !isFull(); store('mj-options', opt); setFull(opt.full); },
     mix: () => { shut(); mix(); }, rewind: () => { shut(); rewind(); },
     new: () => { drawLayouts(); open('dNew'); }, settings: () => open('dSet'), help: () => open('dHelp'),
     sound: () => { change('sound', !opt.sound); snd('pick'); toast(opt.sound ? T().soundOn : T().soundOff, 1300); },
-    layout: b => { shut(); start(b.dataset.l); }, retry: () => { shut(); start(game.layout); },
-    again: () => { shut(); start(game.layout, game.seed, game.daily); },
-    daily: () => { const d = today(); shut(); start(['lotus', 'pagoda', 'cube'][d % 3], d, String(d)); },
+    go: () => { shut(); next?.(); next = null; },
+    layout: b => leave(() => start(b.dataset.l)), retry: () => { shut(); start(game.layout); },
+    again: () => leave(() => start(game.layout, game.seed, game.daily, true)),
+    daily: () => leave(daily),
     table: b => change('table', b.dataset.l),
   };
   document.addEventListener('click', e => {
@@ -416,5 +433,6 @@
 
   words();
   const kept = load('mj-game', null);
-  if (valid(kept) && !kept.over) resume(kept); else start(innerHeight > innerWidth ? 'lotus' : 'turtle');
+  if (valid(kept) && !kept.over) resume(kept);
+  else start(valid(kept) ? kept.layout : innerHeight > innerWidth ? 'lotus' : 'turtle'); // after a win: the same layout again
 }
