@@ -14,8 +14,8 @@ Mahjongg Solitaire für eine Person, auf Deutsch und Englisch. Läuft im Browser
 
 ## Als App installieren
 
-- **Android, Windows, Mac, Linux (Chrome oder Edge):** Einstellungen im Spiel öffnen, „Installieren“ tippen.
-- **iPhone, iPad:** im Browser auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.
+- **Android, Windows, Mac, Linux (Chrome oder Edge):** im Spiel oben auf „App installieren“ tippen.
+- **iPhone, iPad:** im Browser auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Der Knopf „App installieren“ zeigt die Schritte.
 
 ## Aufbau
 

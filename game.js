@@ -316,6 +316,7 @@
   const shut = () => dialogs.forEach(d => d.open && d.close());
   const open = id => { shut(); $(id).showModal(); $(id).scrollTop = 0; holdStreak(); };
   dialogs.forEach(d => d.addEventListener('close', holdStreak));
+  document.addEventListener('open-dialog', e => open(e.detail)); // used by pwa.js
   document.addEventListener('visibilitychange', holdStreak);
   function thumb(l) {
     const t = LAYOUTS[l].tiles, w = Math.max(...t.map(p => p[0])) + 2, h = Math.max(...t.map(p => p[1])) + 2, C = ['#17784a', '#3f8f5f', '#c9b387', '#f1dfb6', '#fffdf6'];
@@ -333,7 +334,7 @@
     document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
     document.querySelectorAll('.x').forEach(e => e.setAttribute('aria-label', t.close));
     document.querySelectorAll('#lang span').forEach(e => e.classList.toggle('on', e.dataset.l === opt.lang));
-    $('lang').ariaLabel = t.language;
+    $('lang').ariaLabel = t.language; $('bApp').ariaLabel = $('bApp').title = t.install;
     $('bHelp').ariaLabel = $('bHelp').title = t.help; $('bSet').ariaLabel = $('bSet').title = t.settings;
     $('bSound').ariaLabel = $('bSound').title = opt.sound ? t.soundOn : t.soundOff;
     $('bSound').querySelector('.on').style.display = opt.sound ? '' : 'none'; $('bSound').querySelector('.off').style.display = opt.sound ? 'none' : '';
