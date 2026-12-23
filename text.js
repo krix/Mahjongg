@@ -2,7 +2,7 @@
 const TEXT = {
   de: {
     time: 'Zeit', left: 'Steine', moves: 'Mögliche Züge', points: 'Punkte',
-    undo: 'Zurück', hint: 'Tipp', check: 'Prüfen', mix: 'Mischen', newShort: 'Neu', close: 'Schließen',
+    undo: 'Zurück', hint: 'Tipp', check: 'Prüfen', mix: 'Mischen', newShort: 'Neu', close: 'Schließen', install: 'App installieren',
     language: 'Sprache: Deutsch oder Englisch', askT: 'Laufendes Spiel beenden?', askP: n => `Du hast noch ${n} Steine auf dem Brett. Dieser Spielstand geht verloren.`, stay: 'Weiterspielen', leave: 'Beenden und neu starten',
     newGame: 'Neues Spiel', settings: 'Einstellungen', help: 'Spielregeln', table: 'Spieltisch',
     full: ['Vollbild', 'Vollbild beenden'], soundOn: 'Ton ist an', soundOff: 'Ton ist aus', daily: 'Tagesspiel', again: 'Dieses Spiel neu starten',
@@ -31,7 +31,11 @@ const TEXT = {
     rewind: 'Zum letzten lösbaren Stand', another: 'Neues Spiel', retry: 'Gleiches Brett, neue Steine',
     names: { b: 'Bambus', c: 'Zahl', d: 'Kreis', w: ['Ostwind', 'Südwind', 'Westwind', 'Nordwind'], r: ['Roter Drache', 'Grüner Drache', 'Weißer Drache'], f: ['Pflaume', 'Orchidee', 'Chrysantheme', 'Bambuspflanze'], s: ['Frühling', 'Sommer', 'Herbst', 'Winter'] },
     isBlocked: 'blockiert', winds: 'OSWN',
-    app: { title: 'Als App installieren', text: 'Eigenes Symbol, Vollbild und Spielen ohne Internet', ios: 'Im Browser auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen', button: 'Installieren', update: 'Neue Version verfügbar', now: 'Aktualisieren' },
+    app: { title: 'Als App installieren', text: 'Eigenes Symbol, mehr Platz und Spielen ohne Internet', button: 'Installieren', update: 'Neue Version verfügbar', now: 'Aktualisieren',
+      ios: ['Tippe im Browser auf „Teilen“ (Quadrat mit Pfeil nach oben).', 'Wähle „Zum Home-Bildschirm“.', 'Bestätige mit „Hinzufügen“.'],
+      android: ['Öffne das Menü deines Browsers (meist drei Punkte).', 'Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.', 'Bestätige mit „Installieren“.'],
+      desktop: ['Chrome oder Edge: Klicke rechts in der Adressleiste auf das Installieren-Symbol.', 'Safari auf dem Mac: Wähle „Ablage“, dann „Zum Dock hinzufügen“.'],
+      already: 'Schon installiert? Dann öffne das Spiel über sein Symbol, einen roten Drachenstein.' },
     helpHtml: d => `<p>Räume das Brett leer, indem du immer zwei gleiche Steine antippst.</p>
       <h3>Wann ist ein Stein frei?</h3><p>Wenn kein Stein auf ihm liegt und seine linke oder rechte Seite offen ist. Blockierte Steine sind abgedunkelt.</p>
       <h3>Was passt zusammen?</h3><p>Zwei Steine mit demselben Bild, zum Beispiel:</p>${d(['c5', 'c5', 'b3', 'b3'])}
@@ -43,7 +47,7 @@ const TEXT = {
   },
   en: {
     time: 'Time', left: 'Tiles', moves: 'Open moves', points: 'Points',
-    undo: 'Undo', hint: 'Hint', check: 'Check', mix: 'Shuffle', newShort: 'New', close: 'Close',
+    undo: 'Undo', hint: 'Hint', check: 'Check', mix: 'Shuffle', newShort: 'New', close: 'Close', install: 'Install app',
     language: 'Language: German or English', askT: 'End the current game?', askP: n => `You still have ${n} tiles on the board. This game will be lost.`, stay: 'Keep playing', leave: 'End and start new',
     newGame: 'New game', settings: 'Settings', help: 'How to play', table: 'Table',
     full: ['Full screen', 'Exit full screen'], soundOn: 'Sound is on', soundOff: 'Sound is off', daily: 'Daily game', again: 'Restart this game',
@@ -72,7 +76,11 @@ const TEXT = {
     rewind: 'Last winnable position', another: 'New game', retry: 'Same layout, new tiles',
     names: { b: 'Bamboo', c: 'Character', d: 'Dot', w: ['East wind', 'South wind', 'West wind', 'North wind'], r: ['Red dragon', 'Green dragon', 'White dragon'], f: ['Plum', 'Orchid', 'Chrysanthemum', 'Bamboo plant'], s: ['Spring', 'Summer', 'Autumn', 'Winter'] },
     isBlocked: 'blocked', winds: 'ESWN',
-    app: { title: 'Install as an app', text: 'Its own icon, full screen, and play without internet', ios: 'In your browser, tap “Share” and choose “Add to Home Screen”', button: 'Install', update: 'New version available', now: 'Update' },
+    app: { title: 'Install as an app', text: 'Its own icon, more room, and play without internet', button: 'Install', update: 'New version available', now: 'Update',
+      ios: ['In your browser, tap “Share” (the square with an arrow pointing up).', 'Choose “Add to Home Screen”.', 'Confirm with “Add”.'],
+      android: ['Open your browser’s menu (usually three dots).', 'Choose “Install app” or “Add to Home screen”.', 'Confirm with “Install”.'],
+      desktop: ['Chrome or Edge: click the install icon at the right of the address bar.', 'Safari on a Mac: choose “File”, then “Add to Dock”.'],
+      already: 'Already installed? Open the game from its icon, a red dragon tile.' },
     helpHtml: d => `<p>Clear the board by tapping two matching tiles at a time.</p>
       <h3>When is a tile free?</h3><p>When nothing lies on top of it and its left or right side is open. Blocked tiles are darkened.</p>
       <h3>What matches?</h3><p>Two tiles with the same picture, for example:</p>${d(['c5', 'c5', 'b3', 'b3'])}
